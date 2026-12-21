@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="音樂鬧鐘">
+<title>音樂鬧鐘</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; background: #111418; color: #e8eaed;
+  font-family: -apple-system, "PingFang TC", "Heiti TC", sans-serif; -webkit-text-size-adjust: 100%; }
+body { padding: 16px; touch-action: manipulation; }
+button, .btn { font: inherit; font-size: 17px; color: #fff; background: #2b3340; border: 0; border-radius: 12px;
+  padding: 12px 16px; margin: 4px; min-height: 48px; cursor: pointer; display: inline-block; -webkit-appearance: none; }
+button:active, .btn:active { opacity: .7; }
+button.primary { background: #2f7cf6; }
+button.danger { background: #c0392b; }
+button.on { background: #2f7cf6; }
+.hide { display: none !important; }
+.clock { text-align: center; padding: 8px 0 4px; }
+#time { font-size: 96px; font-weight: 200; letter-spacing: 2px; line-height: 1; }
+#date { font-size: 20px; color: #9aa3ad; margin-top: 6px; }
+#nextAlarm { font-size: 17px; color: #f5c451; margin-top: 8px; min-height: 22px; }
+#armBar { text-align: center; margin: 10px 0; }
+#armBtn { background: #e67e22; font-size: 19px; padding: 14px 24px; }
+#armOk { color: #5fd38d; font-size: 16px; }
+.cols { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -8px; }
+.card { background: #1b2028; border-radius: 16px; padding: 14px; margin: 8px; -webkit-flex: 1 1 340px; flex: 1 1 340px; min-width: 0; }
+.card h2 { font-size: 20px; margin: 4px 4px 10px; font-weight: 600; }
+#nowTitle { font-size: 19px; margin: 4px; min-height: 26px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#seek { width: 100%; margin: 12px 0 2px; }
+.times { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; color: #9aa3ad; font-size: 14px; padding: 0 4px; }
+.ctrl { text-align: center; margin-top: 8px; }
+.ctrl button { min-width: 64px; font-size: 22px; }
+.ctrl .small { font-size: 15px; min-width: 0; }
+.row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 10px 6px;
+  border-top: 1px solid #262d38; }
+.row:first-child { border-top: 0; }
+.row .grow { -webkit-flex: 1; flex: 1; min-width: 0; }
+.row .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 17px; }
+.row .sub { font-size: 13px; color: #8a939d; margin-top: 2px; }
+.row button { min-height: 40px; padding: 8px 12px; font-size: 15px; }
+.row.playing .name { color: #6fb1ff; }
+.atime { font-size: 34px; font-weight: 300; margin-right: 12px; }
+.row.off .atime, .row.off .grow { opacity: .4; }
+.switch { position: relative; width: 56px; height: 32px; -webkit-flex: none; flex: none; margin-left: 8px; }
+.switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+.switch span { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #444c58; border-radius: 16px; -webkit-transition: .2s; transition: .2s; }
+.switch span:before { content: ""; position: absolute; width: 26px; height: 26px; left: 3px; top: 3px; background: #fff; border-radius: 50%; -webkit-transition: .2s; transition: .2s; }
+.switch input:checked + span { background: #34c759; }
+.switch input:checked + span:before { -webkit-transform: translateX(24px); transform: translateX(24px); }
+.empty { color: #77808a; padding: 10px 6px; font-size: 15px; }
+.fileBtn { position: relative; overflow: hidden; background: #2f7cf6; }
+.fileBtn input { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; font-size: 100px; }
+#libInfo, #importStatus { font-size: 13px; color: #8a939d; margin: 6px 4px; }
+#log { position: fixed; left: 50%; bottom: 20px; -webkit-transform: translateX(-50%); transform: translateX(-50%); background: #333;
+  color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 15px; max-width: 90%; z-index: 99; text-align: center; }
+.overlay { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 50; display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center;
+  -webkit-justify-content: center; justify-content: center; text-align: center; }
+#nightOverlay { background: #000; }
+#nightTime { font-size: 160px; font-weight: 200; color: #5a2a1a; line-height: 1; }
+#nightNext { font-size: 22px; color: #3a2a20; margin-top: 16px; }
+#nightHint { font-size: 14px; color: #222; margin-top: 40px; }
+#ringOverlay { background: #1a1f2b; z-index: 60; }
+#ringTime { font-size: 120px; font-weight: 200; }
+#ringLabel { font-size: 28px; margin: 8px; color: #f5c451; }
+#ringTrack { font-size: 18px; color: #9aa3ad; margin-bottom: 30px; max-width: 90%; }
+#ringOverlay button { font-size: 26px; padding: 22px 40px; margin: 12px; min-width: 240px; }
+#editor { background: rgba(0,0,0,.7); z-index: 70; }
+.modal { background: #1f2530; border-radius: 18px; padding: 20px; width: 92%; max-width: 520px; text-align: left; max-height: 92%; overflow: auto; -webkit-overflow-scrolling: touch; }
+.modal h3 { margin: 0 0 12px; font-size: 21px; }
+.modal label.f { display: block; color: #9aa3ad; font-size: 14px; margin: 14px 4px 6px; }
+.modal input[type=time], .modal input[type=text], .modal select { font: inherit; font-size: 20px; width: 100%; padding: 10px; border-radius: 10px;
+  border: 1px solid #39424f; background: #121620; color: #fff; -webkit-appearance: none; }
+.modal input[type=time] { font-size: 34px; text-align: center; }
+.days button { min-width: 48px; padding: 10px 0; margin: 3px; }
+.modal .acts { margin-top: 18px; text-align: right; }
+.settingsRow { margin: 8px 4px; font-size: 16px; }
+.settingsRow select { font: inherit; font-size: 16px; padding: 6px; border-radius: 8px; background: #121620; color: #fff; border: 1px solid #39424f; }
+.tips { font-size: 13px; color: #8a939d; line-height: 1.6; margin: 6px 4px 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+
+<audio id="audio" preload="auto" playsinline webkit-playsinline></audio>
+
+<div class="clock">
+  <div id="time">--:--</div>
+  <div id="date"></div>
+  <div id="nextAlarm"></div>
+</div>
+
+<div id="armBar">
+  <button id="armBtn">👉 點這裡啟動鬧鐘待命（每次開啟頁面都要點一次）</button>
+  <div id="armOk" class="hide">✅ 鬧鐘待命中：請讓此頁面保持開啟、螢幕不要自動鎖定</div>
+</div>
+
+<div class="cols">
+  <div class="card">
+    <h2>🎵 播放器</h2>
+    <div id="nowTitle">尚未播放</div>
+    <input type="range" id="seek" min="0" max="1000" value="0">
+    <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+    <div class="ctrl">
+      <button id="prevBtn">⏮</button>
+      <button id="playBtn" class="primary">▶️</button>
+      <button id="nextBtn">⏭</button>
+    </div>
+    <div class="ctrl">
+      <button id="shuffleBtn" class="small">🔀 隨機</button>
+      <button id="repeatBtn" class="small">🔁 全部重複</button>
+      <button id="nightBtn" class="small">🌙 夜間時鐘</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>⏰ 鬧鐘</h2>
+    <div id="alarmList"></div>
+    <button id="addAlarmBtn" class="primary">＋ 新增鬧鐘</button>
+    <div class="settingsRow">貪睡時間：
+      <select id="snoozeSel"><option value="5">5 分鐘</option><option value="9">9 分鐘</option><option value="10">10 分鐘</option><option value="15">15 分鐘</option></select>
+    </div>
+    <div class="settingsRow">響鈴上限：
+      <select id="maxRingSel"><option value="10">10 分鐘</option><option value="30">30 分鐘</option><option value="60">60 分鐘</option></select>
+      後自動停止
+    </div>
+  </div>
+
+  <div class="card" style="flex-basis:100%;-webkit-flex-basis:100%">
+    <h2>📁 我的音樂</h2>
+    <span class="btn fileBtn">＋ 匯入 MP3<input type="file" id="fileInput" multiple accept="audio/*,.mp3"></span>
+    <button id="playAllBtn">▶️ 全部播放</button>
+    <div id="importStatus"></div>
+    <div id="trackList"></div>
+    <div id="libInfo"></div>
+    <ul class="tips">
+      <li>匯入時選「瀏覽」即可從「檔案」App（iCloud 雲碟或「我的 iPad」）挑 MP3，一次可選多首。</li>
+      <li>歌曲會存在這個網頁的本機儲存空間裡，之後不用再匯入；但如果清除 Safari 網站資料，歌曲也會被清掉。</li>
+      <li>音量請用 iPad 側邊的實體音量鍵調整（iOS 不允許網頁控制音量）。</li>
+    </ul>
+  </div>
+</div>
+
+<div id="ringOverlay" class="overlay hide">
+  <div id="ringTime">--:--</div>
+  <div id="ringLabel">鬧鐘</div>
+  <div id="ringTrack"></div>
+  <button id="snoozeBtn" class="primary">😴 貪睡</button>
+  <button id="stopBtn" class="danger">⏹ 停止</button>
+</div>
+
+<div id="nightOverlay" class="overlay hide">
+  <div id="nightTime">--:--</div>
+  <div id="nightNext"></div>
+  <div id="nightHint">輕點螢幕離開夜間時鐘</div>
+</div>
+
+<div id="editor" class="overlay hide">
+  <div class="modal">
+    <h3 id="edTitle">新增鬧鐘</h3>
+    <label class="f">時間</label>
+    <input type="time" id="edTime" value="07:00">
+    <label class="f">重複（都不選 = 只響一次）</label>
+    <div class="days" id="edDays"></div>
+    <label class="f">鈴聲</label>
+    <select id="edSource"></select>
+    <label class="f">標籤</label>
+    <input type="text" id="edLabel" placeholder="鬧鐘">
+    <div class="acts">
+      <button id="edTest">🔊 試聽</button>
+      <button id="edDelete" class="danger">刪除</button>
+      <button id="edCancel">取消</button>
+      <button id="edSave" class="primary">儲存</button>
+    </div>
+  </div>
+</div>
+
+<div id="log" class="hide"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- 小工具 ---------- */
+  function $(id) { return document.getElementById(id); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function fmtDur(s) { if (!isFinite(s) || s < 0) { s = 0; } s = Math.floor(s); return Math.floor(s / 60) + ':' + pad(s % 60); }
+  function fmtSize(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB'; }
+  function hm(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function dkey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + hm(d); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
+  function tap(node, fn) { node.addEventListener('click', fn, false); }
+  var DAYS = ['日', '一', '二', '三', '四', '五', '六'];
+  var logTimer = null;
+  function log(msg) {
+    var l = $('log'); l.textContent = msg; l.className = '';
+    clearTimeout(logTimer); logTimer = setTimeout(function () { l.className = 'hide'; }, 5000);
+  }
+  function loadLS(k, def) { try { var v = localStorage.getItem('ma_' + k); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
+  function saveLS(k, v) { try { localStorage.setItem('ma_' + k, JSON.stringify(v)); } catch (e) { log('無法儲存設定（是否開了私密瀏覽？）'); } }
+  function shuffleArr(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  window.onerror = function (m) { log('錯誤：' + m); };
+
+  /* ---------- 產生 WAV：靜音（維持音訊解鎖）與備用嗶聲 ---------- */
+  function makeWav(seconds, fn) {
+    var rate = 8000, n = Math.floor(rate * seconds), b = [], i;
+    function s(x) { for (var k = 0; k < x.length; k++) { b.push(x.charCodeAt(k)); } }
+    function u32(v) { b.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >> 24) & 255); }
+    function u16(v) { b.push(v & 255, (v >> 8) & 255); }
+    s('RIFF'); u32(36 + n); s('WAVE'); s('fmt '); u32(16); u16(1); u16(1); u32(rate); u32(rate); u16(1); u16(8); s('data'); u32(n);
+    for (i = 0; i < n; i++) { b.push(fn ? fn(i / rate) : 128); }
+    var bin = ''; for (i = 0; i < b.length; i++) { bin += String.fromCharCode(b[i]); }
+    return 'data:audio/wav;base64,' + btoa(bin);
+  }
+  var SILENT = makeWav(1, null);
+  var BEEP = makeWav(1, function (t) {
+    var on = (t < 0.15) || (t >= 0.25 && t < 0.4);
+    return on ? Math.round(128 + 100 * Math.sin(2 * Math.PI * 880 * t)) : 128;
+  });
+
+  /* ---------- IndexedDB：存放 MP3 ---------- */
+  var db = null, tracks = [];
+  function openDB(cb) {
+    if (!window.indexedDB) { cb(new Error('此瀏覽器不支援 IndexedDB')); return; }
+    var req;
+    try { req = indexedDB.open('musicAlarm', 1); } catch (e) { cb(e); return; }
+    req.onupgradeneeded = function () {
+      var d = req.result;
+      if (!d.objectStoreNames.contains('meta')) { d.createObjectStore('meta', { keyPath: 'id' }); }
+      if (!d.objectStoreNames.contains('data')) { d.createObjectStore('data', { keyPath: 'id' }); }
+    };
+    req.onsuccess = function () { db = req.result; cb(null); };
+    req.onerror = function () { cb(req.error || new Error('無法開啟資料庫')); };
+  }
+  function loadMeta(cb) {
+    var out = [], tx = db.transaction('meta', 'readonly'), r = tx.objectStore('meta').openCursor();
+    r.onsuccess = function () { var c = r.result; if (c) { out.push(c.value); c['continue'](); } else { out.sort(function (a, b) { return a.order - b.order; }); cb(null, out); } };
+    r.onerror = function () { cb(r.error); };
+  }
+  function saveTrack(meta, buf, cb) {
+    var tx = db.transaction(['meta', 'data'], 'readwrite');
+    tx.objectStore('meta').put(meta);
+    tx.objectStore('data').put({ id: meta.id, buf: buf });
+    tx.oncomplete = function () { cb(null); };
+    tx.onerror = tx.onabort = function () { cb(tx.error || new Error('儲存失敗（空間可能不足）')); };
+  }
+  function deleteTrack(id, cb) {
+    var tx = db.transaction(['meta', 'data'], 'readwrite');
+    tx.objectStore('meta')['delete'](id); tx.objectStore('data')['delete'](id);
+    tx.oncomplete = function () { cb(null); };
+    tx.onerror = function () { cb(tx.error); };
+  }
+  function getTrackUrl(id, cb) {
+    var meta = findTrack(id);
+    var r = db.transaction('data', 'readonly').objectStore('data').get(id);
+    r.onsuccess = function () {
+      if (!r.result) { cb(new Error('找不到歌曲資料')); return; }
+      var blob = new Blob([r.result.buf], { type: (meta && meta.type) || 'audio/mpeg' });
+      cb(null, URL.createObjectURL(blob));
+    };
+    r.onerror = function () { cb(r.error); };
+  }
+  function findTrack(id) { for (var i = 0; i < tracks.length; i++) { if (tracks[i].id === id) { return tracks[i]; } } return null; }
+  function trackIds() { var a = []; for (var i = 0; i < tracks.length; i++) { a.push(tracks[i].id); } return a; }
+
+  /* ---------- 播放器狀態 ---------- */
+  var audio = $('audio');
+  var settings = loadLS('settings', { shuffle: false, repeat: 'all', snooze: 5, maxRing: 30 });
+  var S = { mode: 'idle', unlocked: false, queue: [], qi: -1, curUrl: null, curId: null, token: 0,
+            ringing: null, ringStart: 0, snoozeUntil: 0, snoozeAlarm: null, seeking: false };
+
+  function setSrc(url, loop) {
+    var old = S.curUrl;
+    S.curUrl = url; audio.loop = !!loop; audio.src = url;
+    if (old && old !== url && old.indexOf('blob:') === 0) { URL.revokeObjectURL(old); }
+  }
+  function safePlay() {
+    try {
+      var p = audio.play();
+      if (p && p['catch']) { p['catch'](function (e) { if (e && e.name === 'NotAllowedError') { S.unlocked = false; render(); log('iOS 擋下了自動播放，請點「啟動鬧鐘待命」'); } }); }
+    } catch (e) { log(e.message); }
+  }
+  // iOS 必須在「使用者點擊」當下播放一次，之後這個 <audio> 才能由程式自動播放（鬧鐘靠這個）
+  function startStandby(fromGesture) {
+    S.mode = 'standby'; S.curId = null;
+    setSrc(SILENT, true);
+    var p;
+    try { p = audio.play(); } catch (e) { }
+    if (p && p.then) {
+      p.then(function () { S.unlocked = true; render(); },
+             function () { if (fromGesture) { log('啟動失敗，請再點一次'); } S.unlocked = false; render(); });
+    } else if (fromGesture) { S.unlocked = true; }
+    render();
+  }
+  function unlock() { if (!S.unlocked && (S.mode === 'idle' || S.mode === 'standby')) { startStandby(true); } }
+  function backToStandby() { if (S.unlocked) { startStandby(false); } else { audio.pause(); S.mode = 'idle'; S.curId = null; render(); } }
+
+  function buildQueue(startId) {
+    var ids = trackIds();
+    if (settings.shuffle) {
+      shuffleArr(ids);
+      if (startId) { ids.splice(ids.indexOf(startId), 1); ids.unshift(startId); }
+      S.queue = ids; return 0;
+    }
+    S.queue = ids; return startId ? Math.max(0, ids.indexOf(startId)) : 0;
+  }
+  function playQueueAt(i) {
+    if (!S.queue.length) { return; }
+    if (i < 0) { i = S.queue.length - 1; }
+    if (i >= S.queue.length) { i = 0; }
+    S.qi = i;
+    var id = S.queue[i], my = ++S.token;
+    getTrackUrl(id, function (err, url) {
+      if (my !== S.token) { if (url) { URL.revokeObjectURL(url); } return; }
+      if (err) {
+        log('無法播放：' + err.message);
+        if (S.mode === 'alarm') { setSrc(BEEP, true); safePlay(); }
+        return;
+      }
+      S.curId = id;
+      if (S.mode !== 'alarm') { S.mode = 'music'; }
+      setSrc(url, S.mode !== 'alarm' && settings.repeat === 'one');
+      safePlay(); render();
+    });
+  }
+  function next(auto) {
+    if (!S.queue.length) { return; }
+    var i = S.qi + 1;
+    if (i >= S.queue.length) {
+      if (auto && settings.repeat === 'none' && S.mode !== 'alarm') { backToStandby(); return; }
+      i = 0;
+    }
+    playQueueAt(i);
+  }
+  function prev() {
+    if (audio.currentTime > 3 && S.mode === 'music') { audio.currentTime = 0; return; }
+    playQueueAt(S.qi - 1);
+  }
+  audio.addEventListener('ended', function () { if (S.mode === 'music' || (S.mode === 'alarm' && S.queue.length)) { next(true); } });
+  audio.addEventListener('play', render);
+  audio.addEventListener('pause', render);
+  audio.addEventListener('timeupdate', function () {
+    if (S.mode !== 'music' && S.mode !== 'alarm') { return; }
+    if (!S.seeking && audio.duration) { $('seek').value = Math.round(audio.currentTime / audio.duration * 1000); }
+    $('cur').textContent = fmtDur(audio.currentTime);
+    $('dur').textContent = fmtDur(audio.duration);
+  });
+  var seek = $('seek');
+  seek.addEventListener('input', function () { S.seeking = true; if (audio.duration) { $('cur').textContent = fmtDur(seek.value / 1000 * audio.duration); } });
+  seek.addEventListener('change', function () {
+    S.seeking = false;
+    if (S.mode === 'music' && audio.duration) { audio.currentTime = seek.value / 1000 * audio.duration; }
+  });
+
+  tap($('playBtn'), function () {
+    if (S.mode === 'music') { if (audio.paused) { audio.play(); } else { audio.pause(); } return; }
+    if (!tracks.length) { log('請先匯入 MP3'); return; }
+    unlock(); playQueueAt(buildQueue(null));
+  });
+  tap($('playAllBtn'), function () { if (!tracks.length) { log('請先匯入 MP3'); return; } unlock(); playQueueAt(buildQueue(null)); });
+  tap($('nextBtn'), function () { if (S.mode === 'music') { unlock(); next(false); } });
+  tap($('prevBtn'), function () { if (S.mode === 'music') { unlock(); prev(); } });
+  tap($('shuffleBtn'), function () {
+    settings.shuffle = !settings.shuffle; saveLS('settings', settings);
+    if (S.mode === 'music' && S.curId) { S.qi = buildQueue(S.curId); }
+    render();
+  });
+  tap($('repeatBtn'), function () {
+    settings.repeat = settings.repeat === 'all' ? 'one' : (settings.repeat === 'one' ? 'none' : 'all');
+    saveLS('settings', settings);
+    if (S.mode === 'music') { audio.loop = settings.repeat === 'one'; }
+    render();
+  });
+  tap($('armBtn'), function () { if (S.mode === 'music' && !audio.paused) { S.unlocked = true; render(); } else { startStandby(true); } });
+  // 第一次點畫面任何地方也會順便解鎖
+  document.addEventListener('touchend', function () { if (!S.unlocked) { unlock(); } }, false);
+
+  /* ---------- 匯入 ---------- */
+  $('fileInput').addEventListener('change', function (ev) {
+    var files = [], list = ev.target.files, i;
+    for (i = 0; i < list.length; i++) { files.push(list[i]); }
+    ev.target.value = '';
+    if (!files.length) { return; }
+    if (!db) { log('資料庫無法使用，無法儲存歌曲'); return; }
+    var done = 0, failed = 0, base = Date.now();
+    function step() {
+      if (!files.length) {
+        $('importStatus').textContent = '匯入完成：' + done + ' 首' + (failed ? '，失敗 ' + failed + ' 首' : '');
+        refreshTracks(); return;
+      }
+      var f = files.shift();
+      $('importStatus').textContent = '匯入中… ' + f.name;
+      var fr = new FileReader();
+      fr.onload = function () {
+        var meta = { id: 't' + base + '_' + done + '_' + Math.floor(Math.random() * 1e6), name: f.name.replace(/\.[^.]+$/, ''),
+                     type: f.type || 'audio/mpeg', size: f.size, order: base + done + failed };
+        saveTrack(meta, fr.result, function (err) {
+          if (err) { failed++; log('「' + f.name + '」儲存失敗：' + (err.message || err.name)); } else { done++; }
+          step();
+        });
+      };
+      fr.onerror = function () { failed++; step(); };
+      fr.readAsArrayBuffer(f);
+    }
+    step();
+  });
+  function refreshTracks() {
+    if (!db) { render(); return; }
+    loadMeta(function (err, list) { if (!err) { tracks = list; } render(); });
+  }
+
+  /* ---------- 鬧鐘 ---------- */
+  var alarms = loadLS('alarms', []);
+  function saveAlarms() { saveLS('alarms', alarms); }
+  function sourceText(src) {
+    if (src === 'beep') { return '嗶嗶聲'; }
+    if (src === 'all') { return '全部歌曲（依序）'; }
+    if (src === 'shuffle') { return '全部歌曲（隨機）'; }
+    var t = findTrack(src); return t ? t.name : '（歌曲已刪除，改用嗶嗶聲）';
+  }
+  function daysText(days) {
+    if (!days.length) { return '只響一次'; }
+    if (days.length === 7) { return '每天'; }
+    var s = days.slice().sort().join(',');
+    if (s === '1,2,3,4,5') { return '平日'; }
+    if (s === '0,6') { return '週末'; }
+    var out = []; for (var i = 0; i < 7; i++) { if (days.indexOf(i) >= 0) { out.push(DAYS[i]); } }
+    return '週' + out.join('、');
+  }
+  function nextOccurrence(a, from) {
+    var p = a.time.split(':'), h = +p[0], m = +p[1];
+    for (var d = 0; d < 8; d++) {
+      var dt = new Date(from); dt.setDate(dt.getDate() + d); dt.setHours(h, m, 0, 0);
+      if (dt.getTime() <= from) { continue; }
+      if (a.days.length && a.days.indexOf(dt.getDay()) < 0) { continue; }
+      return dt;
+    }
+    return null;
+  }
+  function nextAlarmInfo() {
+    var now = Date.now(), best = null, bestA = null;
+    for (var i = 0; i < alarms.length; i++) {
+      if (!alarms[i].enabled) { continue; }
+      var d = nextOccurrence(alarms[i], now);
+      if (d && (!best || d < best)) { best = d; bestA = alarms[i]; }
+    }
+    if (S.snoozeUntil && (!best || S.snoozeUntil < best.getTime())) {
+      return '😴 貪睡中，' + hm(new Date(S.snoozeUntil)) + ' 再響';
+    }
+    if (!best) { return ''; }
+    var mins = Math.round((best.getTime() - now) / 60000), hh = Math.floor(mins / 60), mm = mins % 60;
+    var dayStr = best.toDateString() === new Date().toDateString() ? '今天' : '週' + DAYS[best.getDay()];
+    return '⏰ 下一個鬧鐘：' + dayStr + ' ' + bestA.time + '（還有 ' + (hh ? hh + ' 小時 ' : '') + mm + ' 分）';
+  }
+  function checkAlarms(from, to) {
+    for (var i = 0; i < alarms.length; i++) {
+      var a = alarms[i];
+      if (!a.enabled) { continue; }
+      var p = a.time.split(':'), h = +p[0], m = +p[1];
+      for (var d = 0; d < 2; d++) {
+        var dt = new Date(to); dt.setDate(dt.getDate() - d); dt.setHours(h, m, 0, 0);
+        var t = dt.getTime();
+        if (t > from && t <= to) {
+          if (a.days.length && a.days.indexOf(dt.getDay()) < 0) { continue; }
+          var key = dkey(dt);
+          if (a.lastFired === key) { continue; }
+          a.lastFired = key;
+          if (!a.days.length) { a.enabled = false; }
+          saveAlarms();
+          fire(a);
+          return;
+        }
+      }
+    }
+  }
+  function fire(a) {
+    S.ringing = a; S.ringStart = Date.now(); S.snoozeUntil = 0;
+    S.mode = 'alarm';
+    var ids = trackIds(), src = a.source;
+    if (src !== 'beep' && src !== 'all' && src !== 'shuffle' && ids.indexOf(src) < 0) { src = 'beep'; }
+    if (src === 'beep' || !ids.length) {
+      S.token++; S.queue = []; S.curId = null; setSrc(BEEP, true); safePlay();
+    } else if (src === 'all' || src === 'shuffle') {
+      S.queue = ids.slice(); if (src === 'shuffle') { shuffleArr(S.queue); }
+      playQueueAt(0);
+    } else {
+      S.queue = [src]; playQueueAt(0);
+    }
+    $('ringLabel').textContent = a.label || '鬧鐘';
+    $('ringOverlay').className = 'overlay';
+    $('nightOverlay').className = 'overlay hide';
+    render();
+  }
+  function stopAlarm() {
+    S.ringing = null; S.snoozeUntil = 0; S.snoozeAlarm = null; S.token++;
+    $('ringOverlay').className = 'overlay hide';
+    backToStandby();
+  }
+  tap($('stopBtn'), stopAlarm);
+  tap($('snoozeBtn'), function () {
+    var a = S.ringing;
+    S.ringing = null; S.token++;
+    S.snoozeAlarm = a; S.snoozeUntil = Date.now() + settings.snooze * 60000;
+    $('ringOverlay').className = 'overlay hide';
+    backToStandby();
+  });
+
+  /* ---------- 鬧鐘編輯 ---------- */
+  var editing = null, edDays = [];
+  function openEditor(a) {
+    editing = a;
+    $('edTitle').textContent = a ? '編輯鬧鐘' : '新增鬧鐘';
+    $('edTime').value = a ? a.time : '07:00';
+    $('edLabel').value = a ? (a.label || '') : '';
+    edDays = a ? a.days.slice() : [];
+    var sel = $('edSource'); sel.innerHTML = '';
+    var opts = [['shuffle', '全部歌曲（隨機）'], ['all', '全部歌曲（依序）'], ['beep', '嗶嗶聲']];
+    for (var i = 0; i < tracks.length; i++) { opts.push([tracks[i].id, '🎵 ' + tracks[i].name]); }
+    for (i = 0; i < opts.length; i++) { var o = el('option', null, opts[i][1]); o.value = opts[i][0]; sel.appendChild(o); }
+    sel.value = a ? a.source : (tracks.length ? 'shuffle' : 'beep');
+    if (!sel.value) { sel.value = 'beep'; }
+    $('edDelete').className = a ? 'danger' : 'danger hide';
+    renderDays();
+    $('editor').className = 'overlay';
+  }
+  function renderDays() {
+    var box = $('edDays'); box.innerHTML = '';
+    for (var i = 0; i < 7; i++) {
+      (function (d) {
+        var b = el('button', edDays.indexOf(d) >= 0 ? 'on' : '', DAYS[d]);
+        tap(b, function () { var k = edDays.indexOf(d); if (k >= 0) { edDays.splice(k, 1); } else { edDays.push(d); } renderDays(); });
+        box.appendChild(b);
+      })(i);
+    }
+  }
+  function closeEditor() { $('editor').className = 'overlay hide'; editing = null; }
+  tap($('addAlarmBtn'), function () { unlock(); openEditor(null); });
+  tap($('edCancel'), closeEditor);
+  tap($('edDelete'), function () {
+    if (editing && confirm('確定刪除這個鬧鐘？')) { alarms.splice(alarms.indexOf(editing), 1); saveAlarms(); }
+    closeEditor(); render();
+  });
+  tap($('edSave'), function () {
+    var t = $('edTime').value;
+    if (!/^\d{2}:\d{2}/.test(t)) { log('請選擇時間'); return; }
+    var a = editing || { id: 'a' + Date.now() };
+    a.time = t.substr(0, 5); a.days = edDays.slice(); a.source = $('edSource').value;
+    a.label = $('edLabel').value; a.enabled = true; a.lastFired = '';
+    if (!editing) { alarms.push(a); }
+    alarms.sort(function (x, y) { return x.time < y.time ? -1 : 1; });
+    saveAlarms(); closeEditor(); unlock(); render();
+  });
+  tap($('edTest'), function () {
+    unlock();
+    var a = { time: $('edTime').value, days: [], source: $('edSource').value, label: ($('edLabel').value || '鬧鐘') + '（試聽）' };
+    closeEditor(); fire(a);
+  });
+
+  /* ---------- 夜間時鐘 ---------- */
+  tap($('nightBtn'), function () { unlock(); $('nightOverlay').className = 'overlay'; render(); });
+  tap($('nightOverlay'), function () { $('nightOverlay').className = 'overlay hide'; });
+
+  /* ---------- 畫面 ---------- */
+  function render() {
+    $('armBtn').className = S.unlocked ? 'hide' : '';
+    $('armOk').className = S.unlocked ? '' : 'hide';
+    var playing = (S.mode === 'music' || S.mode === 'alarm') && !audio.paused;
+    $('playBtn').textContent = (S.mode === 'music' && !audio.paused) ? '⏸' : '▶️';
+    var cur = S.curId ? findTrack(S.curId) : null;
+    $('nowTitle').textContent = cur ? cur.name : (S.mode === 'alarm' ? '嗶嗶聲' : '尚未播放');
+    $('ringTrack').textContent = cur ? '🎵 ' + cur.name : '';
+    if (!cur) { $('seek').value = 0; $('cur').textContent = '0:00'; $('dur').textContent = '0:00'; }
+    $('shuffleBtn').className = 'small' + (settings.shuffle ? ' on' : '');
+    $('repeatBtn').textContent = settings.repeat === 'all' ? '🔁 全部重複' : (settings.repeat === 'one' ? '🔂 單曲重複' : '➡️ 不重複');
+    $('repeatBtn').className = 'small' + (settings.repeat !== 'none' ? ' on' : '');
+    $('snoozeSel').value = String(settings.snooze);
+    $('maxRingSel').value = String(settings.maxRing);
+
+    // 鬧鐘列表
+    var al = $('alarmList'); al.innerHTML = '';
+    if (!alarms.length) { al.appendChild(el('div', 'empty', '還沒有鬧鐘')); }
+    for (var i = 0; i < alarms.length; i++) {
+      (function (a) {
+        var row = el('div', 'row' + (a.enabled ? '' : ' off'));
+        row.appendChild(el('div', 'atime', a.time));
+        var g = el('div', 'grow');
+        g.appendChild(el('div', 'name', a.label || '鬧鐘'));
+        g.appendChild(el('div', 'sub', daysText(a.days) + '・' + sourceText(a.source)));
+        row.appendChild(g);
+        tap(g, function () { openEditor(a); });
+        var sw = el('label', 'switch'), cb = el('input'); cb.type = 'checkbox'; cb.checked = !!a.enabled;
+        cb.addEventListener('change', function () { a.enabled = cb.checked; a.lastFired = ''; saveAlarms(); unlock(); render(); });
+        sw.appendChild(cb); sw.appendChild(el('span'));
+        row.appendChild(sw);
+        al.appendChild(row);
+      })(alarms[i]);
+    }
+
+    // 歌曲列表
+    var tl = $('trackList'); tl.innerHTML = '';
+    if (!db) { tl.appendChild(el('div', 'empty', '⚠️ 無法使用本機儲存（請關閉私密瀏覽模式）')); }
+    else if (!tracks.length) { tl.appendChild(el('div', 'empty', '還沒有歌曲，按「匯入 MP3」加入')); }
+    var total = 0;
+    for (i = 0; i < tracks.length; i++) {
+      (function (t) {
+        total += t.size || 0;
+        var row = el('div', 'row' + (t.id === S.curId ? ' playing' : ''));
+        var g = el('div', 'grow');
+        g.appendChild(el('div', 'name', (t.id === S.curId && playing ? '🔊 ' : '') + t.name));
+        g.appendChild(el('div', 'sub', fmtSize(t.size || 0)));
+        row.appendChild(g);
+        var pb = el('button', null, '▶️'); tap(pb, function () { unlock(); playQueueAt(buildQueue(t.id)); });
+        var db_ = el('button', null, '🗑');
+        tap(db_, function () {
+          if (!confirm('刪除「' + t.name + '」？')) { return; }
+          if (S.curId === t.id) { S.token++; backToStandby(); }
+          deleteTrack(t.id, function () { refreshTracks(); });
+        });
+        row.appendChild(pb); row.appendChild(db_);
+        tl.appendChild(row);
+      })(tracks[i]);
+    }
+    $('libInfo').textContent = tracks.length ? '共 ' + tracks.length + ' 首，' + fmtSize(total) : '';
+    updateNext();
+  }
+  function updateNext() {
+    var t = nextAlarmInfo();
+    $('nextAlarm').textContent = t; $('nightNext').textContent = t;
+  }
+  $('snoozeSel').addEventListener('change', function () { settings.snooze = +this.value; saveLS('settings', settings); });
+  $('maxRingSel').addEventListener('change', function () { settings.maxRing = +this.value; saveLS('settings', settings); });
+
+  /* ---------- 時鐘主迴圈 ---------- */
+  var lastTick = Date.now(), lastMinute = '';
+  function tick() {
+    var now = new Date(), ms = now.getTime(), from = lastTick;
+    if (ms - from > 30 * 60000) { from = ms - 30 * 60000; }   // 只補響 30 分鐘內錯過的鬧鐘
+    if (from > ms) { from = ms - 1000; }                      // 系統時間被調回
+    if (!S.ringing) { checkAlarms(from, ms); }
+    if (!S.ringing && S.snoozeUntil && ms >= S.snoozeUntil) { fire(S.snoozeAlarm); }
+    if (S.ringing && ms - S.ringStart > settings.maxRing * 60000) { stopAlarm(); }
+    lastTick = ms;
+    var t = hm(now);
+    $('time').textContent = t; $('nightTime').textContent = t; $('ringTime').textContent = t;
+    if (t !== lastMinute) {
+      lastMinute = t;
+      $('date').textContent = now.getFullYear() + ' 年 ' + (now.getMonth() + 1) + ' 月 ' + now.getDate() + ' 日 星期' + DAYS[now.getDay()];
+      updateNext();
+    }
+  }
+  setInterval(tick, 1000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { tick(); } });
+
+  tick(); render();
+  openDB(function (err) {
+    if (err) { db = null; log('本機儲存無法使用：' + (err.message || err.name)); render(); return; }
+    refreshTracks();
+  });
+})();
+</script>
+</body>
+</html>

@@ -82,7 +82,7 @@ button.on { background: #2f7cf6; }
 .settingsRow select { font: inherit; font-size: 16px; padding: 6px; border-radius: 8px; background: #121620; color: #fff; border: 1px solid #39424f; }
 #dimLayer { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #000; z-index: 55; pointer-events: none; }
 #dimBtn { position: fixed; top: 10px; right: 10px; z-index: 80; margin: 0; padding: 8px 14px; min-height: 44px; font-size: 18px; background: rgba(43,51,64,.85); }
-#dimBtn.on { background: rgba(47,124,246,.85); }
+#dimBtn.on { background: rgba(40,40,40,.6); color: #555; }
 .dimRow { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
 .dimRow input { -webkit-flex: 1; flex: 1; margin-left: 10px; }
 .tips { font-size: 13px; color: #8a939d; line-height: 1.6; margin: 6px 4px 0; padding-left: 18px; }
@@ -135,7 +135,7 @@ button.on { background: #2f7cf6; }
       <select id="maxRingSel"><option value="10">10 分鐘</option><option value="30">30 分鐘</option><option value="60">60 分鐘</option></select>
       後自動停止
     </div>
-    <div class="settingsRow dimRow">🔅 調暗程度 <input type="range" id="dimRange" min="10" max="95" value="60"> <span id="dimVal">60%</span></div>
+    <div class="settingsRow dimRow">🔅 調暗程度 <input type="range" id="dimRange" min="10" max="99" value="85"> <span id="dimVal">85%</span></div>
     <div class="settingsRow" style="font-size:13px;color:#8a939d">右上角「調暗」按鈕可隨時開關黑色遮罩。網頁無法打開「設定」App，要調螢幕本身的亮度請從右上角往下滑開「控制中心」。</div>
   </div>
 
@@ -279,7 +279,7 @@ button.on { background: #2f7cf6; }
   /* ---------- 播放器狀態 ---------- */
   var audio = $('audio');
   var settings = loadLS('settings', { shuffle: false, repeat: 'all', snooze: 5, maxRing: 30 });
-  if (settings.dim == null) { settings.dim = 60; }
+  if (settings.dim == null || settings.dim === 60) { settings.dim = 85; }
   if (settings.dimOn == null) { settings.dimOn = false; }
   var S = { mode: 'idle', unlocked: false, queue: [], qi: -1, curUrl: null, curId: null, token: 0,
             ringing: null, ringStart: 0, snoozeUntil: 0, snoozeAlarm: null, seeking: false };

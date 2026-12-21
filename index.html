@@ -60,7 +60,7 @@ button.on { background: #2f7cf6; }
 .overlay { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 50; display: -webkit-flex; display: flex;
   -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center;
   -webkit-justify-content: center; justify-content: center; text-align: center; }
-#nightOverlay { background: #000; }
+#nightOverlay { background: #000; cursor: pointer; }
 #nightTime { font-size: 160px; font-weight: 200; color: #5a2a1a; line-height: 1; }
 #nightNext { font-size: 22px; color: #3a2a20; margin-top: 16px; }
 #nightHint { font-size: 14px; color: #222; margin-top: 40px; }
@@ -80,11 +80,8 @@ button.on { background: #2f7cf6; }
 .modal .acts { margin-top: 18px; text-align: right; }
 .settingsRow { margin: 8px 4px; font-size: 16px; }
 .settingsRow select { font: inherit; font-size: 16px; padding: 6px; border-radius: 8px; background: #121620; color: #fff; border: 1px solid #39424f; }
-#dimLayer { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #000; z-index: 55; pointer-events: none; }
+#dimLayer { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #000; z-index: 55; cursor: pointer; }
 #dimBtn { position: fixed; top: 10px; right: 10px; z-index: 80; margin: 0; padding: 8px 14px; min-height: 44px; font-size: 18px; background: rgba(43,51,64,.85); }
-#dimBtn.on { background: rgba(40,40,40,.6); color: #555; }
-.dimRow { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
-.dimRow input { -webkit-flex: 1; flex: 1; margin-left: 10px; }
 .tips { font-size: 13px; color: #8a939d; line-height: 1.6; margin: 6px 4px 0; padding-left: 18px; }
 </style>
 </head>
@@ -93,7 +90,7 @@ button.on { background: #2f7cf6; }
 <audio id="audio" preload="auto" playsinline webkit-playsinline></audio>
 
 <div id="dimLayer" class="hide"></div>
-<button id="dimBtn">🔅 調暗</button>
+<button id="dimBtn">⬛ 全黑</button>
 
 <div class="clock">
   <div id="time">--:--</div>
@@ -135,8 +132,7 @@ button.on { background: #2f7cf6; }
       <select id="maxRingSel"><option value="10">10 分鐘</option><option value="30">30 分鐘</option><option value="60">60 分鐘</option></select>
       後自動停止
     </div>
-    <div class="settingsRow dimRow">🔅 調暗程度 <input type="range" id="dimRange" min="10" max="99" value="85"> <span id="dimVal">85%</span></div>
-    <div class="settingsRow" style="font-size:13px;color:#8a939d">右上角「調暗」按鈕可隨時開關黑色遮罩。網頁無法打開「設定」App，要調螢幕本身的亮度請從右上角往下滑開「控制中心」。</div>
+    <div class="settingsRow" style="font-size:13px;color:#8a939d">右上角「全黑」按鈕會讓整個螢幕變成全黑（沒有時鐘和文字），輕點螢幕任何地方就會恢復。鬧鐘響時會自動顯示貪睡／停止畫面。網頁無法打開「設定」App，要調螢幕本身的亮度請從右上角往下滑開「控制中心」。</div>
   </div>
 
   <div class="card" style="flex-basis:100%;-webkit-flex-basis:100%">
@@ -279,8 +275,6 @@ button.on { background: #2f7cf6; }
   /* ---------- 播放器狀態 ---------- */
   var audio = $('audio');
   var settings = loadLS('settings', { shuffle: false, repeat: 'all', snooze: 5, maxRing: 30 });
-  if (settings.dim == null || settings.dim === 60) { settings.dim = 85; }
-  if (settings.dimOn == null) { settings.dimOn = false; }
   var S = { mode: 'idle', unlocked: false, queue: [], qi: -1, curUrl: null, curId: null, token: 0,
             ringing: null, ringStart: 0, snoozeUntil: 0, snoozeAlarm: null, seeking: false };
 
@@ -504,6 +498,7 @@ button.on { background: #2f7cf6; }
     $('ringLabel').textContent = a.label || '鬧鐘';
     $('ringOverlay').className = 'overlay';
     $('nightOverlay').className = 'overlay hide';
+    setBlack(false);
     render();
   }
   function stopAlarm() {
@@ -571,18 +566,13 @@ button.on { background: #2f7cf6; }
     closeEditor(); fire(a);
   });
 
-  /* ---------- 調暗遮罩 ---------- */
-  function applyDim() {
-    $('dimLayer').style.opacity = settings.dim / 100;
-    $('dimLayer').className = settings.dimOn ? '' : 'hide';
-    $('dimBtn').className = settings.dimOn ? 'on' : '';
-    $('dimBtn').textContent = settings.dimOn ? '☀️ 取消調暗' : '🔅 調暗';
-    $('dimRange').value = settings.dim; $('dimVal').textContent = settings.dim + '%';
+  /* ---------- 全黑螢幕 ---------- */
+  function setBlack(on) {
+    $('dimLayer').className = on ? '' : 'hide';
+    $('dimBtn').className = on ? 'hide' : '';
   }
-  tap($('dimBtn'), function () { settings.dimOn = !settings.dimOn; saveLS('settings', settings); applyDim(); });
-  $('dimRange').addEventListener('input', function () { settings.dim = +this.value; settings.dimOn = true; applyDim(); });
-  $('dimRange').addEventListener('change', function () { settings.dim = +this.value; saveLS('settings', settings); });
-  applyDim();
+  tap($('dimBtn'), function () { unlock(); setBlack(true); });
+  tap($('dimLayer'), function () { setBlack(false); });
 
   /* ---------- 夜間時鐘 ---------- */
   tap($('nightBtn'), function () { unlock(); $('nightOverlay').className = 'overlay'; render(); });
